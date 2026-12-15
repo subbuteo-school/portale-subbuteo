@@ -1,0 +1,20 @@
+{
+  "id": "./portale-subbuteo.html",
+  "name": "Portale Subbuteo",
+  "short_name": "Subbuteo",
+  "description": "Classifiche, partite e risultati del torneo di Subbuteo in tempo reale.",
+  "lang": "it",
+  "dir": "ltr",
+  "start_url": "./portale-subbuteo.html",
+  "scope": "./portale-subbuteo.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a2e18",
+  "theme_color": "#0a2e18",
+  "categories": ["sports"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
