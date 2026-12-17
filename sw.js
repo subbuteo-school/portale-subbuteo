@@ -7,7 +7,7 @@
  * - Font Google: cache-first.
  * Aumentare VERSIONE a ogni pubblicazione di nuovi file statici.
  */
-const VERSIONE = 'portale-v9';
+const VERSIONE = 'portale-v14';
 const CACHE_STATICA = VERSIONE + '-statica';
 const CACHE_DATI = 'portale-dati';
 const CACHE_FONT = 'portale-font';
@@ -34,7 +34,7 @@ self.addEventListener('activate', (evento) => {
   const tenere = new Set([CACHE_STATICA, CACHE_DATI, CACHE_FONT]);
   evento.waitUntil(
     caches.keys()
-      .then((nomi) => Promise.all(nomi.filter((n) => !tenere.has(n)).map((n) => caches.delete(n))))
+      .then((nomi) => Promise.all(nomi.filter((n) => n.startsWith('portale-') && !tenere.has(n)).map((n) => caches.delete(n))))
       .then(() => self.clients.claim())
   );
 });
