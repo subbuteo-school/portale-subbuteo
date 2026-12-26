@@ -1174,6 +1174,7 @@ function aggiornaPill() {
     }
     return;
   }
+  if (!gironiPubblicati()) { impostaPill('', ''); return; } // nessun torneo da mostrare: niente LIVE
   switch (stato.fonte) {
     case 'live': case 'locale': impostaPill('live', 'LIVE'); break;
     case 'cache': impostaPill('avviso', 'Offline · ultimo stato salvato'); break;

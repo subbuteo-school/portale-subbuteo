@@ -7,7 +7,7 @@
  * - Font Google: cache-first.
  * Aumentare VERSIONE a ogni pubblicazione di nuovi file statici.
  */
-const VERSIONE = 'portale-v16';
+const VERSIONE = 'portale-v17';
 const CACHE_STATICA = VERSIONE + '-statica';
 const CACHE_DATI = 'portale-dati';
 const CACHE_FONT = 'portale-font';
