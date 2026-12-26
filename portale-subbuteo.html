@@ -158,6 +158,26 @@ h3::after{content:"";flex:1;height:1px;background:var(--line)}
 .ris.vs{background:none;font:800 1rem var(--display);letter-spacing:.12em;color:var(--muted)}
 .in_corso .ris{color:var(--green)}
 
+/* Incontri a squadre */
+.squadra .logo-sq{display:block;width:44px;height:44px;margin:0 0 4px;object-fit:contain}
+.sfida .casa .logo-sq{margin-left:auto}
+.incontro{margin-top:8px}
+.incontro summary{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 10px;min-height:44px;border-radius:12px;color:var(--muted);font-size:.9rem;font-weight:600;cursor:pointer;list-style:none;text-align:center}
+.incontro summary::-webkit-details-marker{display:none}
+.incontro summary::after{content:"Apri";color:var(--green);font-weight:700}
+.incontro[open] summary::after{content:"Chiudi"}
+.singole{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px}
+.singole li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;padding:7px 8px;border-radius:10px;background:rgba(0,30,15,.28);font-size:.95rem;line-height:1.2}
+.singole li>span:first-child{text-align:right}
+.singole b{min-width:52px;text-align:center;font:900 1.3rem/1 var(--display);font-variant-numeric:tabular-nums}
+.singole .vince{color:var(--green);font-weight:700}
+.singole small{display:block;color:var(--muted);font-size:.8rem;font-weight:500}
+.incontro .btn{width:100%;margin-top:8px;min-height:44px}
+.rose{margin-top:14px}
+.rose summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.rose p{margin:0 0 10px;line-height:1.35}
+.rose p b{display:block}
+
 .vuoto{text-align:center;padding:28px 16px}
 .vuoto h2{margin:0 0 8px;font:900 1.8rem var(--display);color:var(--chalk)}
 .vuoto p{margin:0 auto 16px;max-width:30em;color:var(--muted)}
@@ -400,6 +420,7 @@ const stato = {
   ultimaVista: '',   // per animare solo i cambi di pagina, non gli aggiornamenti
   cambiate: new Set(),
   punteggi: new Map(),
+  aperti: new Map(),  // incontri a squadre aperti o chiusi a mano: id → true/false
   query: '',
   queryOriginale: '',
   iscr: null,        // { id, config, partecipanti } oppure null se il torneo non usa le iscrizioni
@@ -442,6 +463,154 @@ function fmtModalita(m) {
   return m === 'squadre' ? 'A squadre' : m === 'individuale' ? 'Individuale' : (m || '—');
 }
 
+/* === SQUADRE comune: inizio === (SPEC § 11; blocco identico in torneo-studio, regia-live, portale-subbuteo e schermo) */
+const SQ_COLORI = ['#c62828', '#1565c0', '#f9a825', '#2e7d32', '#6a1b9a', '#ef6c00', '#00838f', '#ad1457', '#5d4037', '#37474f'];
+const SQ_FASI = ['sorteggio', 'primo', 'intervallo', 'secondo', 'finita'];
+const sqAltro = lato => lato === 'casa' ? 'ospite' : 'casa';
+const sqInt = v => { const n = parseInt(v, 10); return Number.isFinite(n) && n > 0 ? n : 0; };
+const sqVoci = x => Array.isArray(x) ? x.filter(v => v != null) : x && typeof x === 'object' ? Object.keys(x).sort((a, b) => a - b).map(k => x[k]).filter(v => v != null) : [];
+const sqN = meta => +(meta && meta.partitePerIncontro) === 3 ? 3 : 4;
+// Partecipante di un torneo a squadre: colore, logo e convocati sono facoltativi
+function sqSquadra(p) {
+  const conv = sqVoci(p.convocati).map((c, i) => typeof c === 'string' ? { id: p.id + '-g' + (i + 1), nome: c } : { id: String(c.id || p.id + '-g' + (i + 1)), nome: String(c.nome || '').trim() }).filter(c => c.nome);
+  if (conv.length) p.convocati = conv; else delete p.convocati;
+  if (!/^#[0-9a-f]{6}$/i.test(p.colore || '')) delete p.colore;
+  if (!/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(p.logo || '')) delete p.logo;
+  return p;
+}
+function sqColore(p) {
+  if (p && p.colore) return p.colore;
+  let h = 0; for (const c of String(p ? p.id : '')) h = (h * 31 + c.charCodeAt(0)) % 9973; return SQ_COLORI[h % SQ_COLORI.length];
+}
+// Testo bianco o nero secondo il contrasto con il colore della squadra
+function sqTesto(colore) {
+  const v = [1, 3, 5].map(i => { const c = parseInt(colore.slice(i, i + 2), 16) / 255; return c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); });
+  return .2126 * v[0] + .7152 * v[1] + .0722 * v[2] > .3 ? '#111111' : '#ffffff';
+}
+// Rilegge l'incontro sempre nella stessa forma: Firebase toglie i null e riordina le chiavi
+function sqNorm(x) {
+  if (!x || typeof x !== 'object') return null;
+  const n = +x.n === 3 ? 3 : 4, ss = x.singole || {}, id = v => v ? String(v) : null;
+  const singole = Array.from({ length: n }, (_, i) => { const s = ss[i] || {}; return { casa: id(s.casa), ospite: id(s.ospite), golCasa: sqInt(s.golCasa), golOspite: sqInt(s.golOspite) }; });
+  return {
+    n, casaId: id(x.casaId), ospiteId: id(x.ospiteId),
+    sorteggio: x.sorteggio === 'casa' || x.sorteggio === 'ospite' ? x.sorteggio : null,
+    fase: SQ_FASI.includes(x.fase) ? x.fase : 'sorteggio', singole,
+    primo: x.primo && typeof x.primo === 'object' ? { casa: sqInt(x.primo.casa), ospite: sqInt(x.primo.ospite) } : null,
+    cambi: sqVoci(x.cambi).filter(c => c.esce && c.entra).map(c => ({ partita: sqInt(c.partita), lato: c.lato === 'ospite' ? 'ospite' : 'casa', esce: String(c.esce), entra: String(c.entra) }))
+  };
+}
+const sqNuovo = (m, n) => sqNorm({ n, casaId: m.casaId, ospiteId: m.ospiteId });
+// L'incontro vale solo se le due squadre sono ancora quelle
+const sqDi = m => m.incontro && m.casaId && m.incontro.casaId === m.casaId && m.incontro.ospiteId === m.ospiteId ? m.incontro : null;
+// Ordine delle scelte: chi perde il sorteggio schiera per primo, poi ci si alterna
+function sqOrdine(inc) {
+  if (!inc.sorteggio) return [];
+  const perde = sqAltro(inc.sorteggio);
+  return inc.singole.flatMap((_, i) => { const primo = i % 2 ? inc.sorteggio : perde; return [{ i, lato: primo, avversario: false }, { i, lato: sqAltro(primo), avversario: true }]; });
+}
+const sqFatte = inc => sqOrdine(inc).filter(x => inc.singole[x.i][x.lato]).length;
+const sqProssima = inc => sqOrdine(inc).find(x => !inc.singole[x.i][x.lato]) || null;
+const sqCompleto = inc => inc.singole.every(s => s.casa && s.ospite);
+const sqConGol = inc => inc.singole.some(s => s.golCasa || s.golOspite);
+function sqPunti(inc) {
+  const p = { casa: 0, ospite: 0, golCasa: 0, golOspite: 0 };
+  inc.singole.forEach(s => { p.golCasa += s.golCasa; p.golOspite += s.golOspite; if (s.golCasa > s.golOspite) p.casa++; else if (s.golOspite > s.golCasa) p.ospite++; });
+  return p;
+}
+// Chi sta giocando adesso: il titolare, oppure chi è entrato al suo posto
+const sqInCampo = (inc, i, lato) => inc.cambi.filter(c => c.partita === i + 1 && c.lato === lato).reduce((_, c) => c.entra, inc.singole[i][lato]);
+const sqCambi = (inc, lato) => inc.cambi.filter(c => c.lato === lato);
+const sqNomeG = (squadra, id) => (((squadra && squadra.convocati) || []).find(c => c.id === id) || {}).nome || (id ? 'Giocatore ' + id : '—');
+const sqLiberi = (squadra, inc, lato) => ((squadra && squadra.convocati) || []).filter(c => !inc.singole.some(s => s[lato] === c.id) && !inc.cambi.some(x => x.lato === lato && (x.entra === c.id || x.esce === c.id)));
+// Riporta nella partita del torneo il risultato: un punto per ogni partita interna vinta
+function sqRiporta(m) {
+  const inc = sqDi(m); if (!inc || m.stato === 'da_giocare') return;
+  const p = sqPunti(inc); m.golCasa = p.casa; m.golOspite = p.ospite;
+  if (p.casa !== p.ospite) { delete m.rigoriCasa; delete m.rigoriOspite; }
+}
+// Casa e ospite scambiati: si scambia tutto l'incontro
+function sqGira(inc) {
+  return sqNorm({ n: inc.n, casaId: inc.ospiteId, ospiteId: inc.casaId, sorteggio: inc.sorteggio && sqAltro(inc.sorteggio), fase: inc.fase,
+    singole: inc.singole.map(s => ({ casa: s.ospite, ospite: s.casa, golCasa: s.golOspite, golOspite: s.golCasa })),
+    primo: inc.primo && { casa: inc.primo.ospite, ospite: inc.primo.casa }, cambi: inc.cambi.map(c => ({ ...c, lato: sqAltro(c.lato) })) });
+}
+// Gol totali delle partite interne: servono da ultimo spareggio in classifica
+function sqGolTotali(partite, id) {
+  let f = 0, s = 0;
+  partite.forEach(m => { const inc = sqDi(m); if (!inc || (m.casaId !== id && m.ospiteId !== id)) return; const p = sqPunti(inc), c = m.casaId === id; f += c ? p.golCasa : p.golOspite; s += c ? p.golOspite : p.golCasa; });
+  return { f, s, d: f - s };
+}
+/* === SQUADRE comune: fine === */
+
+/* === SCHEDA PARTITA A SQUADRE: inizio === (PNG 1080x1080; blocco identico in torneo-studio, regia-live e portale-subbuteo) */
+const sqImmagine = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+// Il carattere Poppins si carica la prima volta che serve; senza rete si usa quello del dispositivo
+function sqPoppins() {
+  if (!document.fonts) return Promise.resolve();
+  let l = document.getElementById('font-scheda'), pronto = Promise.resolve();
+  if (!l) { l = document.createElement('link'); l.id = 'font-scheda'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&display=swap'; pronto = new Promise(r => { l.onload = l.onerror = r; }); document.head.appendChild(l); }
+  const carica = pronto.then(() => Promise.all(['500', '600', '700', '800'].map(w => document.fonts.load(w + ' 40px Poppins').catch(() => null))));
+  return Promise.race([carica, new Promise(r => setTimeout(r, 3000))]);
+}
+async function sqScheda(m, casa, ospite) {
+  const inc = sqDi(m), F = 'Poppins, "Segoe UI", Arial, sans-serif', L = 1080, B = 40;
+  await sqPoppins();
+  const loghi = await Promise.all([casa, ospite].map(s => s.logo ? sqImmagine(s.logo) : null));
+  const cv = document.createElement('canvas'); cv.width = cv.height = L; const c = cv.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0, 0, L, L); c.textBaseline = 'middle';
+  const riquadro = (x, y, w, h, col, r = 10) => { c.fillStyle = col; c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); c.fill(); };
+  // Testo che si stringe finché entra; con righe > 1 va a capo tra le parole
+  const testo = (t, x, y, w, h, o = {}) => {
+    const { max = 40, min = 11, peso = 600, col = '#111', al = 'center', righe = 1 } = o; let px = max, R;
+    for (; ; px--) {
+      c.font = `${peso} ${px}px ${F}`; R = [''];
+      for (const p of String(t).split(/\s+/)) { const u = R[R.length - 1], v = u ? u + ' ' + p : p; if (u && c.measureText(v).width > w && R.length < righe) R.push(p); else R[R.length - 1] = v; }
+      if (px <= min || (R.every(r => c.measureText(r).width <= w) && R.length * px * 1.16 <= h)) break;
+    }
+    c.fillStyle = col; c.textAlign = al; const X = al === 'center' ? x + w / 2 : al === 'right' ? x + w : x;
+    R.forEach((r, i) => c.fillText(r, X, y + h / 2 + (i - (R.length - 1) / 2) * px * 1.16 + px * .05, w));
+  };
+  testo('PARTITA A SQUADRE', B, 34, L - 2 * B, 74, { max: 60, peso: 800 });
+  const p = sqPunti(inc), yT = 134, hT = 132;
+  [casa, ospite].forEach((s, k) => {
+    const x0 = k ? 650 : B, w0 = 390, img = loghi[k], col = sqColore(s); let x = x0, w = w0;
+    if (img) {
+      const q = Math.min(hT / img.width, hT / img.height), iw = img.width * q, ih = img.height * q, lx = k ? x0 + w0 - hT : x0;
+      c.drawImage(img, lx + (hT - iw) / 2, yT + (hT - ih) / 2, iw, ih); w = w0 - hT - 14; if (!k) x = x0 + hT + 14;
+    }
+    riquadro(x, yT + 11, w, hT - 22, col, 14); testo(s.nome, x + 14, yT + 17, w - 28, hT - 34, { max: 38, peso: 700, col: sqTesto(col), righe: 4 });
+  });
+  testo(`${p.casa} - ${p.ospite}`, 436, yT - 6, 208, hT + 12, { max: 92, peso: 800 });
+  testo(`Gol ${p.golCasa}-${p.golOspite}${inc.primo ? `  ·  1° tempo ${inc.primo.casa}-${inc.primo.ospite}` : ''}${Number.isInteger(m.rigoriCasa) && Number.isInteger(m.rigoriOspite) ? `  ·  Rigori ${m.rigoriCasa}-${m.rigoriOspite}` : ''}`, B, 278, L - 2 * B, 36, { max: 25, peso: 600, col: '#555' });
+  const G = '#d9d9d9', y0 = 332, passo = 420 / inc.n, h = passo - 14;
+  inc.singole.forEach((s, i) => {
+    const y = y0 + i * passo; riquadro(B, y, 62, h, G); testo(i + 1, B, y, 62, h, { max: 38, peso: 700 });
+    riquadro(112, y, 344, h, G); testo(sqNomeG(casa, s.casa), 126, y, 316, h, { max: 34, righe: 2 });
+    riquadro(466, y, 148, h, G); testo(`${s.golCasa} - ${s.golOspite}`, 472, y, 136, h, { max: 46, peso: 800 });
+    riquadro(624, y, 416, h, G); testo(sqNomeG(ospite, s.ospite), 638, y, 388, h, { max: 34, righe: 2 });
+  });
+  testo('Sostituzioni', B, 758, L - 2 * B, 44, { max: 34, peso: 700 });
+  [casa, ospite].forEach((s, k) => {
+    const lato = k ? 'ospite' : 'casa', x = k ? 550 : B, w = 490, m2 = (w - 10) / 2, col = sqColore(s);
+    riquadro(x, 808, w, 42, col); testo(s.nome, x + 12, 808, w - 24, 42, { max: 24, peso: 700, col: sqTesto(col) });
+    ['Giocatori FUORI', 'Giocatori DENTRO'].forEach((t, j) => testo(t, x + j * (m2 + 10), 854, m2, 36, { max: 21, peso: 600, col: '#555' }));
+    [0, 1].forEach(r => { const cb = sqCambi(inc, lato)[r]; [cb && cb.esce, cb && cb.entra].forEach((g, j) => { const bx = x + j * (m2 + 10), by = 894 + r * 72; riquadro(bx, by, m2, 62, G); if (g) testo(sqNomeG(s, g), bx + 10, by, m2 - 20, 62, { max: 25, righe: 2 }); }); });
+  });
+  return cv;
+}
+const sqNomeFile = (casa, ospite) => ('partita-' + casa.nome + '-' + ospite.nome).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 90) + '.png';
+// Su iPhone e iPad l'immagine arriva in Foto dal menu Condividi, altrove si scarica
+async function sqSalvaScheda(m, casa, ospite) {
+  const cv = await sqScheda(m, casa, ospite), blob = await new Promise(r => cv.toBlob(r, 'image/png')), nome = sqNomeFile(casa, ospite);
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+    try { const f = new File([blob], nome, { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return 'condivisa'; } } catch (e) { if (e && e.name === 'AbortError') return 'annullata'; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); return 'scaricata';
+}
+/* === SCHEDA PARTITA A SQUADRE: fine === */
+
 /* ---------- Normalizzazione (Firebase toglie i null e può trasformare gli array in oggetti) ---------- */
 // Nomi dei turni a eliminazione scritti dalla Regia Live (es. "Barrage"), per id partita
 // oppure ricavati dall'ID delle partite preparate da Torneo Studio (E-SF-1, C-BR-2, …)
@@ -481,10 +650,11 @@ function normalizza(d) {
     gironi: lista(d.gironi).map((g, i) => ({
       id: String(g.id ?? i),
       nome: g.nome || ('Girone ' + (g.id ?? i + 1)),
-      partecipanti: lista(g.partecipanti).map((p, j) => ({
+      partecipanti: lista(g.partecipanti).map((p, j) => sqSquadra({
         id: String(p.id ?? (g.id + '-' + j)),
         nome: p.nome || '—',
-        club: p.club || null
+        club: p.club || null,
+        convocati: p.convocati, colore: p.colore, logo: p.logo
       }))
     })),
     partite: lista(d.partite).map((p, i) => ({
@@ -499,6 +669,7 @@ function normalizza(d) {
       ospiteId: p.ospiteId != null ? String(p.ospiteId) : null,
       golCasa: numOrNull(p.golCasa),
       golOspite: numOrNull(p.golOspite),
+      incontro: sqNorm(p.incontro),
       stato: p.stato || 'da_giocare'
     })),
     nomiRound: nomiRoundDa(d.regia, d.partite),
@@ -513,7 +684,7 @@ function normalizza(d) {
 }
 
 /* ---------- Classifica ---------- */
-function calcolaClassifica(girone, partite, regole) {
+function calcolaClassifica(girone, partite, regole, squadre) {
   const ids = girone.partecipanti.map((p) => p.id);
   const inGirone = new Set(ids);
   const giocate = partite.filter((p) =>
@@ -540,6 +711,8 @@ function calcolaClassifica(girone, partite, regole) {
     punti: () => (id) => righe.get(id).pt,
     differenzaReti: () => (id) => righe.get(id).gf - righe.get(id).gs,
     golFatti: () => (id) => righe.get(id).gf,
+    golTotaliDiff: () => (id) => sqGolTotali(giocate, id).d,
+    golTotali: () => (id) => sqGolTotali(giocate, id).f,
     // Classifica avulsa: punti nelle sole partite tra i partecipanti ancora a pari merito
     scontriDiretti: (gruppo) => {
       const dentro = new Set(gruppo);
@@ -565,13 +738,15 @@ function calcolaClassifica(girone, partite, regole) {
     return distinti.flatMap((v) => ordina(gruppo.filter((id) => valori.get(id) === v), altri));
   }
 
-  return ordina(ids, regole.ordineSpareggio).map((id, i) => ({ pos: i + 1, ...righe.get(id) }));
+  // A squadre, finiti i criteri scelti, contano i gol totali delle partite interne (SPEC § 11)
+  return ordina(ids, squadre ? [...regole.ordineSpareggio, 'golTotaliDiff', 'golTotali'] : regole.ordineSpareggio).map((id, i) => ({ pos: i + 1, ...righe.get(id) }));
 }
 
 /* ---------- Ricerca ---------- */
 function corrisponde(partecipante) {
   if (!stato.query || !partecipante) return false;
-  return piega(partecipante.nome).includes(stato.query) || piega(partecipante.club).includes(stato.query);
+  return piega(partecipante.nome).includes(stato.query) || piega(partecipante.club).includes(stato.query) ||
+    (partecipante.convocati || []).some((c) => piega(c.nome).includes(stato.query));
 }
 
 /* ---------- Navigazione (hash: #/gironi/<id> #/eliminatoria/<tabellone|consolazione>, #/iscrizioni[/modulo|/iscritti]) ---------- */
@@ -602,9 +777,11 @@ function gironiPubblicati() {
   if (t && stato.iscr && t.meta.id !== stato.iscr.id) return false;
   return !!t && (t.partite.length > 0 || t.gironi.some((g) => g.partecipanti.length > 0));
 }
+// Iscrizioni da mostrare: aperte, oppure chiuse ma con qualcuno in elenco
+function iscrizioniUtili() { return !!stato.iscr && (stato.iscr.config.attiva || stato.iscr.partecipanti.length > 0); }
 function sezioneCorrente() {
   if (!stato.iscr) return 'torneo';
-  if (!gironiPubblicati()) return 'iscrizioni';
+  if (!gironiPubblicati()) return ID_URL || iscrizioniUtili() ? 'iscrizioni' : 'torneo';
   return stato.scelta || (stato.iscr.config.attiva ? 'iscrizioni' : 'torneo');
 }
 // Quando le iscrizioni si chiudono o escono i gironi la scelta precedente decade: si torna alla vista automatica
@@ -627,6 +804,22 @@ function nomePosto(m, i) {
   const pari = t.partite.filter((p) => p.fase === da.fase && t.nomiRound[p.id] === r).map((p) => p.id).sort((a, b) => a.localeCompare(b, 'it', { numeric: true }));
   return 'Vincente ' + (ROUND_SINGOLARE[r] || r.toLowerCase()) + (pari.length > 1 ? ' ' + (pari.indexOf(da.id) + 1) : '');
 }
+// Incontro a squadre: le partite interne con giocatori e gol, da aprire con un tocco
+function htmlIncontro(m, casa, ospite) {
+  const inc = sqDi(m);
+  if (!inc || !casa || !ospite || !inc.singole.some((s) => s.casa || s.ospite)) return '';
+  const p = sqPunti(inc), via = m.stato !== 'da_giocare', finito = m.stato === 'giocata';
+  const fase = finito || !via ? '' : { primo: '1° tempo', intervallo: 'Intervallo', secondo: '2° tempo', finita: 'Finito' }[inc.fase] || '';
+  const testo = [fase, via ? 'Gol ' + p.golCasa + '–' + p.golOspite : 'Formazioni', inc.primo ? '1° tempo ' + inc.primo.casa + '–' + inc.primo.ospite : ''].filter(Boolean).join(' · ');
+  const aperto = stato.aperti.has(m.id) ? stato.aperti.get(m.id) : m.stato === 'in_corso';
+  const nome = (s, i, lato, vince) => {
+    const ora = sqInCampo(inc, i, lato), tit = inc.singole[i][lato];
+    return '<span' + (vince ? ' class="vince"' : '') + '>' + esc(sqNomeG(s, ora)) + (ora !== tit ? '<small>per ' + esc(sqNomeG(s, tit)) + '</small>' : '') + '</span>';
+  };
+  return '<details class="incontro" data-incontro="' + esc(m.id) + '"' + (aperto ? ' open' : '') + '><summary>' + testo + '</summary><ul class="singole">' +
+    inc.singole.map((s, i) => '<li>' + nome(casa, i, 'casa', via && s.golCasa > s.golOspite) + '<b>' + (via ? s.golCasa + '–' + s.golOspite : 'VS') + '</b>' + nome(ospite, i, 'ospite', via && s.golOspite > s.golCasa) + '</li>').join('') +
+    '</ul>' + (finito ? '<button type="button" class="btn" data-scheda="' + esc(m.id) + '">Salva la scheda come immagine</button>' : '') + '</details>';
+}
 function htmlPartita(m, mappa) {
   const casa = m.casaId ? mappa.get(m.casaId) : null;
   const ospite = m.ospiteId ? mappa.get(m.ospiteId) : null;
@@ -644,10 +837,10 @@ function htmlPartita(m, mappa) {
     if (corrisponde(p)) c.push('evidenzia');
     return c.join(' ');
   };
-  const nome = (p, id, i) => p ? esc(p.nome) : esc(id || nomePosto(m, i));
+  const nome = (p, id, i) => p ? (p.logo ? '<img class="logo-sq" src="' + esc(p.logo) + '" alt="">' : '') + esc(p.nome) : esc(id || nomePosto(m, i));
 
-  const info = [];
-  if (m.tavolo != null) info.push('<span>Tavolo ' + esc(m.tavolo) + '</span>');
+  const info = [], nT = sqN(stato.torneo && stato.torneo.meta);
+  if (m.tavolo != null) info.push('<span>' + (aSquadre() ? 'Tavoli ' + ((m.tavolo - 1) * nT + 1) + '–' + m.tavolo * nT : 'Tavolo ' + esc(m.tavolo)) + '</span>');
   if (m.orario) info.push('<span>' + esc(m.orario) + '</span>');
   if (m.stato === 'in_corso') info.push('<span class="live">IN CORSO</span>');
   else if (m.stato === 'da_giocare') info.push('<span>Da giocare</span>');
@@ -665,8 +858,19 @@ function htmlPartita(m, mappa) {
       '<span class="' + classeSquadra(casa, m.golCasa, m.golOspite, 'casa') + '">' + nome(casa, m.casaId, 0) + '</span>' +
       ris +
       '<span class="' + classeSquadra(ospite, m.golOspite, m.golCasa, 'ospite') + '">' + nome(ospite, m.ospiteId, 1) + '</span>' +
-    '</div></li>';
+    '</div>' + htmlIncontro(m, casa, ospite) + '</li>';
 }
+const aSquadre = () => !!stato.torneo && stato.torneo.meta.modalita === 'squadre';
+document.addEventListener('click', (e) => {
+  const s = e.target.closest('.incontro summary');
+  if (s) { const d = s.parentElement; stato.aperti.set(d.dataset.incontro, !d.open); return; }
+  const b = e.target.closest('[data-scheda]'), t = stato.torneo;
+  const m = b && t && t.partite.find((x) => x.id === b.dataset.scheda);
+  if (!m) return;
+  const chi = (id) => t.gironi.flatMap((g) => g.partecipanti).find((p) => p.id === id);
+  b.disabled = true;
+  sqSalvaScheda(m, chi(m.casaId), chi(m.ospiteId)).catch(() => { b.textContent = 'Immagine non salvata: riprova'; }).finally(() => { b.disabled = false; });
+});
 
 function ordinePartite(a, b) {
   return (a.turno - b.turno) || ((a.tavolo ?? 0) - (b.tavolo ?? 0)) || String(a.orario).localeCompare(String(b.orario));
@@ -694,7 +898,8 @@ function renderPanoramica(t) {
   const voci = [
     m.data ? fmtData(m.data) : '',
     fmtModalita(m.modalita),
-    m.numeroTavoli != null ? m.numeroTavoli + (m.numeroTavoli === 1 ? ' tavolo' : ' tavoli') : '',
+    m.modalita === 'squadre' ? 'Incontri da ' + sqN(m) + ' partite'
+      : m.numeroTavoli != null ? m.numeroTavoli + (m.numeroTavoli === 1 ? ' tavolo' : ' tavoli') : '',
     m.orarioInizio ? 'Inizio ' + m.orarioInizio : ''
   ].filter((v) => v && v !== '—');
   intestazione(m.nome, voci.join('\u00a0\u00b7 '));
@@ -703,7 +908,9 @@ function renderPanoramica(t) {
 }
 
 function htmlGirone(g, t, mappa, trovati, cercando) {
-  const righe = calcolaClassifica(g, t.partite, t.regoleClassifica);
+  const sq = t.meta.modalita === 'squadre';
+  const righe = calcolaClassifica(g, t.partite, t.regoleClassifica, sq);
+  const conRosa = sq ? g.partecipanti.filter((p) => (p.convocati || []).length) : [];
   const partite = t.partite.filter((m) => m.fase === 'gironi' && m.gironeId === g.id).sort(ordinePartite);
   const coinvolge = (m) => trovati.has(m.casaId) || trovati.has(m.ospiteId);
   const elenco = cercando ? partite.filter(coinvolge) : partite;
@@ -716,8 +923,8 @@ function htmlGirone(g, t, mappa, trovati, cercando) {
       '<th scope="col" class="sx">' + (t.meta.modalita === 'squadre' ? 'Squadra' : 'Giocatore') + '</th>' +
       '<th scope="col" title="Partite giocate">G</th>' +
       '<th scope="col" title="Punti">Pt</th>' +
-      '<th scope="col" title="Differenza reti">DR</th>' +
-      '<th scope="col" title="Gol fatti">GF</th>' +
+      (sq ? '<th scope="col" title="Differenza tra partite vinte e perse">Diff</th><th scope="col" title="Partite vinte negli incontri">PV</th>'
+        : '<th scope="col" title="Differenza reti">DR</th><th scope="col" title="Gol fatti">GF</th>') +
     '</tr></thead><tbody>' +
     righe.map((r) => {
       const dr = r.gf - r.gs;
@@ -732,6 +939,8 @@ function htmlGirone(g, t, mappa, trovati, cercando) {
     }).join('') +
     '</tbody></table>' +
     (live ? '<p class="nota">Le partite in corso entrano in classifica a fine gara.</p>' : '') +
+    (sq ? '<p class="nota">PV: partite vinte negli incontri. Se la parità resta contano i gol totali.</p>' : '') +
+    (conRosa.length ? '<details class="incontro rose" data-incontro="rose-' + esc(g.id) + '"' + (stato.aperti.get('rose-' + g.id) ? ' open' : '') + '><summary>Convocati delle squadre</summary>' + conRosa.map((p) => '<p><b>' + esc(p.nome) + '</b>' + p.convocati.map((c) => esc(c.nome)).join(', ') + '</p>').join('') + '</details>' : '') +
     '</div><div><h3>Partite' + (cercando && elenco.length ? ' di ' + esc(stato.queryOriginale) : '') + '</h3>' +
     (elenco.length
       ? '<ul class="partite">' + elenco.map((m) => htmlPartita(m, mappa)).join('') + '</ul>'
@@ -833,7 +1042,12 @@ function render() {
   }
 
   const t = stato.torneo;
-  if (!t) {
+  // Un torneo appena creato, senza gironi né iscrizioni, non è ancora un torneo da mostrare
+  if (t && !gironiPubblicati()) {
+    $('vuotoTitolo').textContent = ID_URL ? 'Torneo in preparazione' : NESSUN_TORNEO[0];
+    $('vuotoTesto').textContent = ID_URL ? 'Gironi e partite compariranno qui appena pubblicati.' : NESSUN_TORNEO[1];
+  }
+  if (!t || !gironiPubblicati()) {
     intestazione();
     ['panoramica', 'nav', 'boxCerca', 'sottopagine'].forEach((id) => { $(id).hidden = true; });
     $('esitoRicerca').textContent = '';
@@ -992,7 +1206,8 @@ function applica(dati, fonte, opzioni = {}) {
   const firma = JSON.stringify(t);
   if (firma !== stato.firma) {
     for (const m of t.partite) {
-      const chiave = m.stato + ':' + m.golCasa + ':' + m.golOspite;
+      const g = m.incontro ? sqPunti(m.incontro) : null;
+      const chiave = m.stato + ':' + m.golCasa + ':' + m.golOspite + (g ? ':' + g.golCasa + ':' + g.golOspite : '');
       const prima = stato.punteggi.get(m.id);
       if (prima !== undefined && prima !== chiave && stato.firma) stato.cambiate.add(m.id);
       stato.punteggi.set(m.id, chiave);
@@ -1005,6 +1220,14 @@ function applica(dati, fonte, opzioni = {}) {
   return true;
 }
 
+const NESSUN_TORNEO = ['Non ci sono tornei in programma', 'Quando verrà pubblicato un nuovo torneo lo troverai qui.'];
+// Online non c'è più niente da mostrare: si dimentica anche la copia salvata sul dispositivo
+function dimenticaTorneo() {
+  const id = ID_URL || (stato.torneo && stato.torneo.meta.id) || idLocale();
+  try { if (id) { localStorage.removeItem(chiaveLocale(id)); localStorage.removeItem(LS_ISCRIZIONI + id); } if (!ID_URL) localStorage.removeItem(LS_ATTIVO); } catch (e) { /* memoria non disponibile */ }
+  Object.assign(stato, { torneo: null, firma: '', fonte: null, iscr: null, iscrFirma: '', scelta: null, fase: null });
+  stato.punteggi.clear(); stato.cambiate.clear(); stato.iscrNuovi.clear();
+}
 function mostraVuoto(titolo, testo) {
   $('vuotoTitolo').textContent = titolo;
   $('vuotoTesto').textContent = testo;
@@ -1049,6 +1272,16 @@ async function aggiornaDaCloud() {
         esito || scaricaJSON('tornei/' + percorso).catch((e) => { errore = e; return null; }),
         scaricaJSON('iscrizioni/' + percorso).catch(() => null)
       ]);
+    }
+
+    // Risposta certa del server (non una copia salvata): il torneo non c'è più, o non ce n'è nessuno attivo
+    const conIscrizioni = !!(iscr && iscr.dati && iscr.dati.config);
+    if (!errore && esito && esito.dati == null && !esito.daCache && !conIscrizioni && stato.fonte !== 'locale') {
+      dimenticaTorneo();
+      if (ID_URL) mostraVuoto('Torneo non trovato', 'Nessun torneo con codice "' + ID_URL + '". Controlla il link o il QR code.');
+      else mostraVuoto(NESSUN_TORNEO[0], NESSUN_TORNEO[1]);
+      impostaPill('', '');
+      return;
     }
 
     // Prima il torneo e poi le iscrizioni: la sezione da mostrare dipende da entrambi
