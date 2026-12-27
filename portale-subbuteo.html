@@ -686,7 +686,8 @@ function normalizza(d) {
         convocati: p.convocati, colore: p.colore, logo: p.logo
       }))
     })),
-    partite: lista(d.partite).map((p, i) => ({
+    // Risultato che arriverà dal referto cartaceo (SPEC § 11.6): fino ad allora niente 0-0
+    partite: lista(d.partite).map((p) => p && p.stato === 'in_corso' && p.referto ? { ...p, golCasa: null, golOspite: null, incontro: null, stato: p.referto === 'atteso' ? 'attesa' : p.stato } : p).map((p, i) => ({
       ...p,
       id: String(p.id ?? i),
       fase: p.fase || 'gironi',
@@ -873,7 +874,7 @@ function htmlIncontro(m, mappa) {
   const casella = (v) => '<span class="casella">' + (haRis ? v : '') + '</span>';
   const fase = m.stato !== 'in_corso' ? '' : { primo: 'Primo tempo', intervallo: 'Intervallo', secondo: 'Secondo tempo' }[inc && inc.fase] || 'In corso';
   const info = [m.orario ? 'Ore ' + esc(m.orario) : '', m.tavolo != null ? 'Campi ' + ((m.tavolo - 1) * n + 1) + '–' + m.tavolo * n : ''].filter(Boolean).map((x) => '<span>' + x + '</span>').join('') +
-    (fase ? '<span class="live">' + fase + '</span>' : '<span>' + (m.stato === 'giocata' ? come ? (m.golCasa === m.golOspite && esito ? 'Passa ' + esc(((esito.lato === 'casa' ? casa : ospite) || {}).nome || '') + ', ' : '') + come : 'Terminato' : 'Da giocare') + '</span>');
+    (fase ? '<span class="live">' + fase + '</span>' : '<span>' + (m.stato === 'attesa' ? 'In attesa del risultato' : m.stato === 'giocata' ? come ? (m.golCasa === m.golOspite && esito ? 'Passa ' + esc(((esito.lato === 'casa' ? casa : ospite) || {}).nome || '') + ', ' : '') + come : 'Terminato' : 'Da giocare') + '</span>');
   const testa = lato(casa, m.casaId, 'casa', 0) + casella(m.golCasa) + '<span class="tasto-inc' + (dentro ? '' : ' no') + '">' + (dentro ? ICONA_INC : '–') + '</span>' + casella(m.golOspite) + lato(ospite, m.ospiteId, 'ospite', 1);
   return '<li class="partita inc ' + esc(m.stato) + (stato.cambiate.has(m.id) ? ' cambio' : '') + '"><div class="inc-info">' + info + '</div>' +
     (dentro ? '<button type="button" class="riga-inc inc-testa" data-apri="' + esc(m.id) + '" aria-expanded="' + aperto + '" aria-controls="' + id + '">' + testa + '</button><div class="tabellino" id="' + id + '"' + (aperto ? '' : ' hidden') + '>' + dentro + '</div>'
