@@ -217,6 +217,10 @@ h3::after{content:"";flex:1;height:1px;background:var(--line)}
 .campo [aria-invalid="true"]{border-color:#ff9a8c;box-shadow:0 0 0 1px #ff9a8c}
 .campo .err{margin:0;font-size:.88rem;font-weight:600;color:#ffc2b8}
 .campo .err:empty{display:none}
+.campo .aiuto{margin:0;font-size:.88rem;color:var(--muted)}
+.isc-gioc{display:grid;gap:8px}
+.iscritti li.sq{flex-direction:column;gap:3px}
+@media (min-width:600px){.isc-gioc{grid-template-columns:1fr 1fr}}
 .btn-invia{min-height:54px;border:0;border-radius:18px;background:var(--green);color:var(--on-green);font:900 1.45rem/1 var(--display);letter-spacing:.05em;transition:background .2s,transform .12s}
 .btn-invia:hover{background:#7bf070}
 .btn-invia:active{transform:scale(.98)}
@@ -305,8 +309,20 @@ dialog .btn{width:100%;min-height:48px}
 
       <form class="modulo" id="iscModulo" novalidate>
         <p class="isc-nota" style="margin:0">I campi contrassegnati da <b>*</b> sono OBBLIGATORI</p>
+        <div class="campo" id="iscBoxTeam" hidden>
+          <label for="iscFTeam">Nome della squadra <i>*</i></label>
+          <input id="iscFTeam" name="team" type="text" list="iscTeamNoti" autocomplete="off" autocapitalize="words" maxlength="80" aria-describedby="iscETeam">
+          <datalist id="iscTeamNoti"></datalist>
+          <p class="err" id="iscETeam"></p>
+        </div>
+        <div class="campo" id="iscBoxGiocatori" role="group" aria-labelledby="iscGiocTitolo" hidden>
+          <label id="iscGiocTitolo" for="iscFGioc">Giocatori <i>*</i></label>
+          <p class="aiuto" id="iscGiocNota"></p>
+          <div class="isc-gioc" id="iscGioc"></div>
+          <p class="err" id="iscEGioc"></p>
+        </div>
         <div class="campo">
-          <label for="iscFNome">Nome <i>*</i></label>
+          <label for="iscFNome"><span id="iscLNome">Nome</span> <i>*</i></label>
           <input id="iscFNome" name="nome" type="text" autocomplete="name" autocapitalize="words" maxlength="80" required aria-describedby="iscENome">
           <p class="err" id="iscENome"></p>
         </div>
@@ -315,7 +331,7 @@ dialog .btn{width:100%;min-height:48px}
           <input id="iscFEmail" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="120" required aria-describedby="iscEEmail">
           <p class="err" id="iscEEmail"></p>
         </div>
-        <div class="campo">
+        <div class="campo" id="iscBoxSquadra">
           <label for="iscFSquadra">Squadra di appartenenza <i>*</i></label>
           <select id="iscFSquadra" name="squadra" required aria-describedby="iscESquadra"><option value="">Scegli la squadra</option></select>
           <p class="err" id="iscESquadra"></p>
@@ -331,7 +347,7 @@ dialog .btn{width:100%;min-height:48px}
         </div>
         <p class="isc-errore" id="iscErrore" role="alert"></p>
         <button class="btn-invia" id="iscInvia" type="submit">Invia</button>
-        <p class="isc-privacy">Nome e squadra compaiono nell'elenco pubblico degli iscritti. Gli altri dati servono all'organizzatore per gestire l'iscrizione.</p>
+        <p class="isc-privacy"><span id="iscPubblici">Nome e squadra</span> compaiono nell'elenco pubblico degli iscritti. Gli altri dati servono all'organizzatore per gestire l'iscrizione.</p>
       </form>
 
       <div class="isc-ok" id="iscConferma" tabindex="-1" role="status" hidden>
@@ -1082,11 +1098,31 @@ function renderIscrizioni() {
     sel.value = SQUADRE_ISCRIZIONE.includes(scelta) ? scelta : '';
     sel.dataset.voci = voci;
   }
+  // Torneo a squadre: si iscrive la squadra intera, con i giocatori e un responsabile
+  const sq = c.modalita === 'squadre', nMin = sqN(c), nMax = nMin + 2;
+  $('iscBoxTeam').hidden = $('iscBoxGiocatori').hidden = !sq;
+  $('iscBoxSquadra').hidden = sq;
+  $('iscLNome').textContent = sq ? 'Nome e cognome del responsabile' : 'Nome';
+  $('iscPubblici').textContent = sq ? 'Squadra e giocatori' : 'Nome e squadra';
+  $('iscAltra').textContent = sq ? 'Iscrivi un\'altra squadra' : 'Iscrivi un\'altra persona';
+  $('iscVediElenco').textContent = $('iscElencoTitolo').textContent = sq ? 'Squadre iscritte' : 'Iscritti';
+  if (!sq) $('iscVediElenco').textContent = 'Vedi gli iscritti';
+  $('iscVuoto').textContent = sq ? 'Ancora nessuna squadra iscritta.' : 'Ancora nessun iscritto.';
+  $('iscGiocNota').textContent = 'Nome e cognome di almeno ' + nMin + ' giocatori, fino a ' + nMax + ' con le riserve. Se gioca anche il responsabile, scrivilo qui.';
+  if (sq && $('iscGioc').children.length !== nMax) {
+    const scritti = [...$('iscGioc').children].map((x) => x.value);
+    $('iscGioc').innerHTML = Array.from({ length: nMax }, (_, i) =>
+      '<input' + (i ? '' : ' id="iscFGioc"') + ' name="giocatori" type="text" autocomplete="off" autocapitalize="words" maxlength="80" aria-label="Giocatore ' + (i + 1) +
+      '" placeholder="' + (i < nMin ? 'Giocatore ' + (i + 1) : 'Riserva ' + (i - nMin + 1)) + '" aria-describedby="iscEGioc">').join('');
+    scritti.forEach((v, i) => { if ($('iscGioc').children[i]) $('iscGioc').children[i].value = v; });
+    $('iscTeamNoti').innerHTML = SQUADRE_ISCRIZIONE.filter((s) => s !== 'Free Agent').map((s) => '<option value="' + esc(s) + '">').join('');
+  }
   $('iscBoxTelefono').hidden = !c.campiRichiesti.telefono;
   $('iscBoxCitta').hidden = !c.campiRichiesti.citta;
 
   $('iscElenco').innerHTML = partecipanti.map((p) =>
-    '<li' + (stato.iscrNuovi.has(p.id) ? ' class="nuovo"' : '') + '><b>' + esc(p.nome) + '</b><span>' + esc(p.squadra) + '</span></li>').join('');
+    '<li class="' + (p.giocatori ? 'sq ' : '') + (stato.iscrNuovi.has(p.id) ? 'nuovo' : '') + '"><b>' + esc(p.giocatori ? p.squadra : p.nome) + '</b><span>' +
+    esc(p.giocatori ? p.giocatori.join(', ') : p.squadra) + '</span></li>').join('');
   $('iscVuoto').hidden = partecipanti.length > 0;
   stato.iscrNuovi.clear();
 }
@@ -1414,12 +1450,16 @@ function normalizzaIscrizioni(id, d) {
       nomeTorneo: c.nomeTorneo || '',
       dataTorneo: c.dataTorneo || '',
       modalita: c.modalita === 'squadre' ? 'squadre' : 'individuale',
+      partitePerIncontro: sqN(c),
       attiva: c.attiva === true,
       campiRichiesti: { nome: true, email: true, squadra: true, telefono: campi.telefono !== false, citta: campi.citta !== false }
     },
     partecipanti: grezzi
       .filter(([, p]) => p && typeof p === 'object' && p.nome && (p.stato || 'confermato') === 'confermato')
-      .map(([k, p]) => ({ ...p, id: String(p.id || k), nome: String(p.nome), squadra: String(p.squadra || '') }))
+      .map(([k, { giocatori, ...p }]) => {
+        const g = giocatori && typeof giocatori === 'object' ? Object.values(giocatori).map(pulisci).filter(Boolean) : [];
+        return { ...p, id: String(p.id || k), nome: String(p.nome), squadra: String(p.squadra || ''), ...(g.length ? { giocatori: g } : {}) };
+      })
       .sort((a, b) => tempo(a.iscrittoIl) - tempo(b.iscrittoIl) || a.id.localeCompare(b.id))
   };
 }
@@ -1442,7 +1482,7 @@ function salvaIscrLocale(n) {
     const partecipanti = {};
     for (const p of n.partecipanti) {
       if (sospesi[p.id] === 'del') continue;
-      partecipanti[p.id] = { ...(vecchi[p.id] || {}), id: p.id, nome: p.nome, squadra: p.squadra, iscrittoIl: p.iscrittoIl || '', stato: 'confermato' };
+      partecipanti[p.id] = { ...(vecchi[p.id] || {}), id: p.id, nome: p.nome, squadra: p.squadra, ...(p.giocatori ? { giocatori: p.giocatori } : {}), iscrittoIl: p.iscrittoIl || '', stato: 'confermato' };
     }
     for (const id of Object.keys(sospesi)) if (sospesi[id] === 'put' && vecchi[id]) partecipanti[id] = vecchi[id];
     localStorage.setItem(LS_ISCRIZIONI + n.id, JSON.stringify({
@@ -1496,10 +1536,11 @@ function nuovoIdIscritto() {
   return 'i-' + Date.now().toString(36) + '-' + a[0].toString(36);
 }
 
-const CAMPI_ISCRIZIONE = { nome: 'Nome', email: 'Email', squadra: 'Squadra', telefono: 'Telefono' };
+const CAMPI_ISCRIZIONE = { team: 'Team', giocatori: 'Gioc', nome: 'Nome', email: 'Email', squadra: 'Squadra', telefono: 'Telefono' };
 function segnaErrore(campo, testo) {
   $('iscE' + CAMPI_ISCRIZIONE[campo]).textContent = testo || '';
   const el = $('iscF' + CAMPI_ISCRIZIONE[campo]);
+  if (!el) return; // caselle dei giocatori: ci sono solo nei tornei a squadre
   if (testo) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
 }
 function mostraErrori(errori) {
@@ -1509,12 +1550,17 @@ function mostraErrori(errori) {
   return !!primo;
 }
 
-function validaIscrizione(d) {
+function validaIscrizione(d, minimo) {
   const e = {};
-  if (d.nome.length < 2) e.nome = 'Scrivi il tuo nome.';
+  if (d.nome.length < 2) e.nome = d.giocatori ? 'Scrivi il nome del responsabile.' : 'Scrivi il tuo nome.';
   if (!d.email) e.email = 'Scrivi il tuo indirizzo e-mail.';
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) e.email = "L'indirizzo e-mail non è valido: controlla che sia come nome@esempio.it.";
-  if (!d.squadra) e.squadra = 'Scegli la squadra dal menu.';
+  if (d.giocatori) {
+    const chiavi = d.giocatori.map(chiaveTesto), doppio = d.giocatori.find((g, i) => chiavi.indexOf(chiavi[i]) !== i);
+    if (d.squadra.length < 2) e.team = 'Scrivi il nome della squadra.';
+    if (d.giocatori.length < minimo) e.giocatori = 'Servono almeno ' + minimo + ' giocatori: ne hai scritti ' + d.giocatori.length + '.';
+    else if (doppio) e.giocatori = doppio + ' è scritto due volte.';
+  } else if (!d.squadra) e.squadra = 'Scegli la squadra dal menu.';
   else if (!SQUADRE_ISCRIZIONE.includes(d.squadra)) e.squadra = 'Questa squadra non è più in elenco: scegline un\'altra.';
   if (d.telefono && !/^\+?[\d\s().\/-]{6,}$/.test(d.telefono)) e.telefono = 'Il numero non è valido: usa solo cifre, spazi e il prefisso con +.';
   return e;
@@ -1522,6 +1568,14 @@ function validaIscrizione(d) {
 
 function cercaDoppione(d, partecipanti) {
   const e = {};
+  if (d.giocatori) { // un responsabile può iscrivere più squadre: contano solo squadra e giocatori
+    if (partecipanti.some((p) => p.giocatori && chiaveTesto(p.squadra) === chiaveTesto(d.squadra))) e.team = 'Questa squadra risulta già iscritta. Se il club ne ha più di una, aggiungi A o B al nome.';
+    for (const g of d.giocatori) {
+      const x = partecipanti.find((p) => (p.giocatori || []).some((y) => chiaveTesto(y) === chiaveTesto(g)));
+      if (x) { e.giocatori = g + ' risulta già iscritto con ' + x.squadra + '. Se è un omonimo, contatta l\'organizzatore.'; break; }
+    }
+    return e;
+  }
   if (partecipanti.some((p) => chiaveTesto(p.nome) === chiaveTesto(d.nome))) e.nome = 'Questo nome risulta già iscritto. Se è un omonimo, contatta l\'organizzatore.';
   if (partecipanti.some((p) => p.email && chiaveTesto(p.email) === chiaveTesto(d.email))) e.email = 'Questa e-mail risulta già iscritta. Per iscrivere un\'altra persona usa un\'e-mail diversa o contatta l\'organizzatore.';
   return e;
@@ -1531,10 +1585,14 @@ async function inviaIscrizione() {
   const { id: torneoId, config } = stato.iscr;
   const campo = (k) => pulisci($('iscF' + k).value);
   const d = { nome: campo('Nome'), email: campo('Email').toLowerCase(), squadra: $('iscFSquadra').value };
+  if (config.modalita === 'squadre') {
+    d.squadra = campo('Team');
+    d.giocatori = [...$('iscGioc').children].map((x) => pulisci(x.value)).filter(Boolean);
+  }
   if (config.campiRichiesti.telefono && campo('Telefono')) d.telefono = campo('Telefono');
   if (config.campiRichiesti.citta && campo('Citta')) d.citta = campo('Citta');
   $('iscErrore').textContent = '';
-  if (mostraErrori(validaIscrizione(d))) return;
+  if (mostraErrori(validaIscrizione(d, sqN(config)))) return;
 
   // Rilettura prima dell'invio: iscrizioni ancora aperte, nessun doppione
   const percorso = encodeURIComponent(torneoId);
@@ -1543,7 +1601,8 @@ async function inviaIscrizione() {
   if (!raggiunto && !IN_PROVA) throw new Error('Non riesco a raggiungere il server: controlla la connessione e premi di nuovo Invia. I dati scritti restano nel modulo.');
   if (raggiunto && !nodo && !IN_PROVA) throw new Error('Le iscrizioni a questo torneo non sono più disponibili.');
   const attuale = nodo || stato.iscr;
-  if (!attuale.config.attiva) { applicaIscrizioni(torneoId, nodo, 'live'); return; }
+  // Chiuse, oppure formula del torneo cambiata mentre si compilava: si ridisegna il modulo giusto
+  if (!attuale.config.attiva || attuale.config.modalita !== config.modalita) { applicaIscrizioni(torneoId, nodo, 'live'); return; }
 
   // Lo stesso ID vale per i nuovi tentativi: se il primo invio era arrivato senza risposta non si crea un doppione
   const id = stato.idInvio = stato.idInvio || nuovoIdIscritto();
@@ -1574,7 +1633,7 @@ async function inviaIscrizione() {
   if (canale) canale.postMessage({ tipo: 'iscritto', torneoId, dati: iscritto, inviato });
 
   (stato.appenaInviati = stato.appenaInviati || []).push({ torneoId, p: iscritto, quando: Date.now() });
-  $('iscConfermaTesto').textContent = iscritto.nome + ' · ' + iscritto.squadra +
+  $('iscConfermaTesto').textContent = (iscritto.giocatori ? iscritto.squadra + ', ' + iscritto.giocatori.length + ' giocatori' : iscritto.nome + ' · ' + iscritto.squadra) +
     (inviato ? '' : ' — salvata solo su questo computer (prova senza Firebase).');
   $('iscConferma').hidden = false;
   $('iscModulo').reset();
@@ -1598,12 +1657,12 @@ $('iscModulo').addEventListener('submit', async (e) => {
   }
 });
 ['input', 'change'].forEach((tipo) => $('iscModulo').addEventListener(tipo, (e) => {
-  if (CAMPI_ISCRIZIONE[e.target.name] && e.target.hasAttribute('aria-invalid')) segnaErrore(e.target.name, '');
+  if (CAMPI_ISCRIZIONE[e.target.name] && (e.target.name === 'giocatori' || e.target.hasAttribute('aria-invalid'))) segnaErrore(e.target.name, '');
 }));
 $('iscAltra').addEventListener('click', () => {
   $('iscConferma').hidden = true;
   render();
-  $('iscFNome').focus();
+  $($('iscBoxTeam').hidden ? 'iscFNome' : 'iscFTeam').focus();
 });
 function avviaPolling() {
   fermaPolling();
