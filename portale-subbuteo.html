@@ -159,24 +159,47 @@ h3::after{content:"";flex:1;height:1px;background:var(--line)}
 .in_corso .ris{color:var(--green)}
 
 /* Incontri a squadre */
-.squadra .logo-sq{display:block;width:44px;height:44px;margin:0 0 4px;object-fit:contain}
-.sfida .casa .logo-sq{margin-left:auto}
-.incontro{margin-top:8px}
-.incontro summary{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 10px;min-height:44px;border-radius:12px;color:var(--muted);font-size:.9rem;font-weight:600;cursor:pointer;list-style:none;text-align:center}
-.incontro summary::-webkit-details-marker{display:none}
-.incontro summary::after{content:"Apri";color:var(--green);font-weight:700}
-.incontro[open] summary::after{content:"Chiudi"}
-.singole{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px}
-.singole li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;padding:7px 8px;border-radius:10px;background:rgba(0,30,15,.28);font-size:.95rem;line-height:1.2}
-.singole li>span:first-child{text-align:right}
-.singole b{min-width:52px;text-align:center;font:900 1.3rem/1 var(--display);font-variant-numeric:tabular-nums}
-.singole .vince{color:var(--green);font-weight:700}
-.singole small{display:block;color:var(--muted);font-size:.8rem;font-weight:500}
-.incontro .btn{width:100%;margin-top:8px;min-height:44px}
-.rose{margin-top:14px}
-.rose summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
-.rose p{margin:0 0 10px;line-height:1.35}
-.rose p b{display:block}
+.girone .partite+h3{margin-top:20px}
+.inc{--c:36px;padding:0;border:1px solid var(--line);overflow:hidden}
+.inc .riga-inc{display:grid;grid-template-columns:minmax(0,1fr) var(--c) var(--c) var(--c) minmax(0,1fr);align-items:center;gap:6px;width:100%;text-align:left}
+.inc .riga-inc>:last-child{text-align:right}
+.inc-testa{padding:12px 14px;border:0;background:none;color:inherit;transition:background .2s}
+button.inc-testa:hover{background:var(--riga)}
+.inc-testa:focus-visible{outline-offset:-3px}
+.inc-sq{display:flex;align-items:center;gap:10px;min-width:0;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.riga-inc>.inc-sq:last-child{flex-direction:row-reverse}
+.inc-sq img{width:36px;height:36px;flex:none;object-fit:contain}
+.inc-sq>span{min-width:0}
+.inc-sq.perde{color:var(--muted);font-weight:500}
+.inc-sq.ignoto{color:var(--muted);font-weight:500}
+.inc-sq.evidenzia{color:var(--green)}
+.casella{display:grid;place-items:center;height:var(--c);border:1px solid var(--line);border-radius:8px;background:rgba(0,30,15,.3);font:900 1.4rem/1 var(--display);font-variant-numeric:tabular-nums}
+.in_corso .casella{color:var(--green)}
+.tasto-inc{display:grid;place-items:center;height:var(--c);border-radius:8px;background:var(--key);transition:background .2s,color .2s}
+.tasto-inc svg{width:20px;height:20px}
+[aria-expanded=true] .tasto-inc{background:var(--green);color:var(--on-green)}
+.tasto-inc.no{background:none;color:var(--muted);font-weight:600}
+.inc-info{display:flex;flex-wrap:wrap;gap:2px 14px;padding:9px 14px;border-bottom:1px solid var(--line);color:var(--muted);font-size:.82rem}
+.inc-info>:last-child:not(:first-child){margin-left:auto}
+.inc-info .live{display:inline-flex;align-items:center;gap:6px;color:var(--green);font-weight:700}
+.inc-info .live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green);animation:throb 1.4s ease-in-out infinite}
+.tabellino{padding:0 14px 12px}
+.tabellino .riga-inc{padding:10px 0;border-top:1px solid var(--line);font-size:.96rem;line-height:1.2}
+.tabellino .riga-inc>:first-child,.tabellino .riga-inc>:last-child{min-width:0;overflow-wrap:anywhere;font-weight:600}
+.tabellino .vince{color:var(--green)}
+.tabellino .senza{color:var(--muted);font-weight:500!important}
+.tabellino .num{text-align:center;color:var(--muted);font-size:.85rem}
+.tabellino .totale{margin:0;padding:10px 0 0;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem;text-align:center}
+.cambi,.rosa{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:.92rem;line-height:1.25}
+.cambi h4,.rosa h4{margin:0 0 4px;font:600 .8rem var(--body);color:var(--muted)}
+.cambi p,.rosa p{margin:0;overflow-wrap:anywhere}
+.cambi p+p{margin-top:2px}
+.cambi p+h4{margin-top:10px}
+.cambi>:last-child,.rosa>:last-child{text-align:right}
+.cambi i{font-style:normal;font-weight:700}
+.cambi .dentro i{color:var(--green)}
+.cambi .fuori{color:var(--muted)}
+@media (max-width:480px){.inc{--c:32px}.inc-sq{font-size:.95rem;flex-direction:column;align-items:flex-start;gap:4px}.riga-inc>.inc-sq:last-child{flex-direction:column;align-items:flex-end}.inc-testa,.inc-info{padding-left:11px;padding-right:11px}.tabellino{padding-left:11px;padding-right:11px}}
 
 .vuoto{text-align:center;padding:28px 16px}
 .vuoto h2{margin:0 0 8px;font:900 1.8rem var(--display);color:var(--chalk)}
@@ -617,74 +640,6 @@ function sqClassifica(ids, ms, R) {
 }
 /* === SQUADRE comune: fine === */
 
-/* === SCHEDA PARTITA A SQUADRE: inizio === (PNG 1080x1080; blocco identico in torneo-studio, regia-live e portale-subbuteo) */
-const sqImmagine = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
-// Il carattere Poppins si carica la prima volta che serve; senza rete si usa quello del dispositivo
-function sqPoppins() {
-  if (!document.fonts) return Promise.resolve();
-  let l = document.getElementById('font-scheda'), pronto = Promise.resolve();
-  if (!l) { l = document.createElement('link'); l.id = 'font-scheda'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&display=swap'; pronto = new Promise(r => { l.onload = l.onerror = r; }); document.head.appendChild(l); }
-  const carica = pronto.then(() => Promise.all(['500', '600', '700', '800'].map(w => document.fonts.load(w + ' 40px Poppins').catch(() => null))));
-  return Promise.race([carica, new Promise(r => setTimeout(r, 3000))]);
-}
-async function sqScheda(m, casa, ospite) {
-  const inc = sqDi(m), F = 'Poppins, "Segoe UI", Arial, sans-serif', L = 1080, B = 40;
-  await sqPoppins();
-  const loghi = await Promise.all([casa, ospite].map(s => s.logo ? sqImmagine(s.logo) : null));
-  const cv = document.createElement('canvas'); cv.width = cv.height = L; const c = cv.getContext('2d');
-  c.fillStyle = '#fff'; c.fillRect(0, 0, L, L); c.textBaseline = 'middle';
-  const riquadro = (x, y, w, h, col, r = 10) => { c.fillStyle = col; c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); c.fill(); };
-  // Testo che si stringe finché entra; con righe > 1 va a capo tra le parole
-  const testo = (t, x, y, w, h, o = {}) => {
-    const { max = 40, min = 11, peso = 600, col = '#111', al = 'center', righe = 1 } = o; let px = max, R;
-    for (; ; px--) {
-      c.font = `${peso} ${px}px ${F}`; R = [''];
-      for (const p of String(t).split(/\s+/)) { const u = R[R.length - 1], v = u ? u + ' ' + p : p; if (u && c.measureText(v).width > w && R.length < righe) R.push(p); else R[R.length - 1] = v; }
-      if (px <= min || (R.every(r => c.measureText(r).width <= w) && R.length * px * 1.16 <= h)) break;
-    }
-    c.fillStyle = col; c.textAlign = al; const X = al === 'center' ? x + w / 2 : al === 'right' ? x + w : x;
-    R.forEach((r, i) => c.fillText(r, X, y + h / 2 + (i - (R.length - 1) / 2) * px * 1.16 + px * .05, w));
-  };
-  testo('PARTITA A SQUADRE', B, 34, L - 2 * B, 74, { max: 60, peso: 800 });
-  const p = sqPunti(inc), yT = 134, hT = 132;
-  [casa, ospite].forEach((s, k) => {
-    const x0 = k ? 650 : B, w0 = 390, img = loghi[k], col = sqColore(s); let x = x0, w = w0;
-    if (img) {
-      const q = Math.min(hT / img.width, hT / img.height), iw = img.width * q, ih = img.height * q, lx = k ? x0 + w0 - hT : x0;
-      c.drawImage(img, lx + (hT - iw) / 2, yT + (hT - ih) / 2, iw, ih); w = w0 - hT - 14; if (!k) x = x0 + hT + 14;
-    }
-    riquadro(x, yT + 11, w, hT - 22, col, 14); testo(s.nome, x + 14, yT + 17, w - 28, hT - 34, { max: 38, peso: 700, col: sqTesto(col), righe: 4 });
-  });
-  testo(`${p.casa} - ${p.ospite}`, 436, yT - 6, 208, hT + 12, { max: 92, peso: 800 });
-  testo(`Gol ${p.golCasa}-${p.golOspite}${inc.primo ? `  ·  1° tempo ${inc.primo.casa}-${inc.primo.ospite}` : ''}${sqTavolino(inc) ? '  ·  a tavolino' : ''}${sqCome(m) ? `  ·  ${sqEsito(m).lato === 'casa' ? casa.nome : ospite.nome}: ${sqCome(m)}` : ''}`, B, 278, L - 2 * B, 36, { max: 25, peso: 600, col: '#555' });
-  const G = '#d9d9d9', y0 = 332, passo = 420 / inc.n, h = passo - 14;
-  inc.singole.forEach((s, i) => {
-    const y = y0 + i * passo; riquadro(B, y, 62, h, G); testo(i + 1, B, y, 62, h, { max: 38, peso: 700 });
-    riquadro(112, y, 344, h, G); testo(sqManca(s, 'casa') ? 'Assente' : sqNomeG(casa, s.casa), 126, y, 316, h, { max: 34, righe: 2 });
-    riquadro(466, y, 148, h, G); testo(`${s.golCasa} - ${s.golOspite}`, 472, y, 136, h, { max: 46, peso: 800 });
-    riquadro(624, y, 416, h, G); testo(sqManca(s, 'ospite') ? 'Assente' : sqNomeG(ospite, s.ospite), 638, y, 388, h, { max: 34, righe: 2 });
-  });
-  testo('Sostituzioni', B, 758, L - 2 * B, 44, { max: 34, peso: 700 });
-  [casa, ospite].forEach((s, k) => {
-    const lato = k ? 'ospite' : 'casa', x = k ? 550 : B, w = 490, m2 = (w - 10) / 2, col = sqColore(s);
-    riquadro(x, 808, w, 42, col); testo(s.nome, x + 12, 808, w - 24, 42, { max: 24, peso: 700, col: sqTesto(col) });
-    ['Giocatori FUORI', 'Giocatori DENTRO'].forEach((t, j) => testo(t, x + j * (m2 + 10), 854, m2, 36, { max: 21, peso: 600, col: '#555' }));
-    [0, 1].forEach(r => { const cb = sqCambi(inc, lato)[r]; [cb && cb.esce, cb && cb.entra].forEach((g, j) => { const bx = x + j * (m2 + 10), by = 894 + r * 72; riquadro(bx, by, m2, 62, G); if (g) testo(sqNomeG(s, g), bx + 10, by, m2 - 20, 62, { max: 25, righe: 2 }); }); });
-  });
-  return cv;
-}
-const sqNomeFile = (casa, ospite) => ('partita-' + casa.nome + '-' + ospite.nome).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 90) + '.png';
-// Su iPhone e iPad l'immagine arriva in Foto dal menu Condividi, altrove si scarica
-async function sqSalvaScheda(m, casa, ospite) {
-  const cv = await sqScheda(m, casa, ospite), blob = await new Promise(r => cv.toBlob(r, 'image/png')), nome = sqNomeFile(casa, ospite);
-  if (/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
-    try { const f = new File([blob], nome, { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return 'condivisa'; } } catch (e) { if (e && e.name === 'AbortError') return 'annullata'; }
-  }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); return 'scaricata';
-}
-/* === SCHEDA PARTITA A SQUADRE: fine === */
-
 /* ---------- Normalizzazione (Firebase toglie i null e può trasformare gli array in oggetti) ---------- */
 // Nomi dei turni a eliminazione scritti dalla Regia Live (es. "Barrage"), per id partita
 // oppure ricavati dall'ID delle partite preparate da Torneo Studio (E-SF-1, C-BR-2, …)
@@ -887,24 +842,45 @@ function nomePosto(m, i) {
   const pari = t.partite.filter((p) => p.fase === da.fase && t.nomiRound[p.id] === r).map((p) => p.id).sort((a, b) => a.localeCompare(b, 'it', { numeric: true }));
   return 'Vincente ' + (ROUND_SINGOLARE[r] || r.toLowerCase()) + (pari.length > 1 ? ' ' + (pari.indexOf(da.id) + 1) : '');
 }
-// Incontro a squadre: le partite interne con giocatori e gol, da aprire con un tocco
-function htmlIncontro(m, casa, ospite) {
-  const inc = sqDi(m);
-  if (!inc || !casa || !ospite || !inc.singole.some((s) => s.casa || s.ospite)) return '';
-  const p = sqPunti(inc), via = m.stato !== 'da_giocare', finito = m.stato === 'giocata';
-  const fase = sqTavolino(inc) ? 'A tavolino' : finito || !via ? '' : { primo: '1° tempo', intervallo: 'Intervallo', secondo: '2° tempo', finita: 'Finito' }[inc.fase] || '';
-  const testo = [fase, via ? 'Gol ' + p.golCasa + '–' + p.golOspite : 'Formazioni', inc.primo ? '1° tempo ' + inc.primo.casa + '–' + inc.primo.ospite : ''].filter(Boolean).join(' · ');
-  const aperto = stato.aperti.has(m.id) ? stato.aperti.get(m.id) : m.stato === 'in_corso';
-  const nome = (s, i, lato, vince) => {
-    if (sqManca(s, lato)) return '<span>Assente</span>';
-    const ora = sqInCampo(inc, i, lato), tit = inc.singole[i][lato];
-    return '<span' + (vince ? ' class="vince"' : '') + '>' + esc(sqNomeG(s, ora)) + (ora !== tit ? '<small>per ' + esc(sqNomeG(s, tit)) + '</small>' : '') + '</span>';
-  };
-  return '<details class="incontro" data-incontro="' + esc(m.id) + '"' + (aperto ? ' open' : '') + '><summary>' + testo + '</summary><ul class="singole">' +
-    inc.singole.map((s, i) => '<li>' + nome(casa, i, 'casa', via && s.golCasa > s.golOspite) + '<b>' + (via ? s.golCasa + '–' + s.golOspite : 'VS') + '</b>' + nome(ospite, i, 'ospite', via && s.golOspite > s.golCasa) + '</li>').join('') +
-    '</ul>' + (finito ? '<button type="button" class="btn" data-scheda="' + esc(m.id) + '">Salva la scheda come immagine</button>' : '') + '</details>';
+/* Incontro a squadre, come nei risultati della federazione: le due squadre con il punteggio nelle caselle;
+   toccando l'incontro compaiono le singole partite, con i vincitori in verde, e le sostituzioni */
+const ICONA_INC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h1.500M13.500 9H15M9 15h1.500M13.500 15H15" stroke-width="3"/></svg>';
+function htmlTabellino(m, inc, casa, ospite) {
+  const via = m.stato !== 'da_giocare', S = { casa, ospite }, lati = ['casa', 'ospite'];
+  if (inc && (via || inc.singole.some((s) => s.casa || s.ospite))) {
+    const p = sqPunti(inc);
+    // In ogni partita compare il titolare: chi è entrato al suo posto è nelle sostituzioni
+    const nome = (s, i, lato) => {
+      const vince = via && (lato === 'casa' ? s.golCasa > s.golOspite : s.golOspite > s.golCasa);
+      return sqManca(s, lato) ? '<span class="senza">Assente</span>' : s[lato] ? '<span' + (vince ? ' class="vince"' : '') + '>' + esc(sqNomeG(S[lato], s[lato])) + '</span>' : '<span class="senza' + (vince ? ' vince' : '') + '">Partita ' + (i + 1) + '</span>';
+    };
+    const caselle = (v) => via ? '<span class="casella">' + v + '</span>' : '<span></span>';
+    const cambi = lati.map((l) => sqCambi(inc, l));
+    const totale = via ? ['Gol ' + p.golCasa + '–' + p.golOspite, inc.primo ? 'primo tempo ' + inc.primo.casa + '–' + inc.primo.ospite : '', sqTavolino(inc) ? 'vittoria a tavolino' : ''].filter(Boolean).join(', ') : '';
+    return inc.singole.map((s, i) => '<div class="riga-inc">' + nome(s, i, 'casa') + caselle(s.golCasa) + '<span class="num">' + (i + 1) + '</span>' + caselle(s.golOspite) + nome(s, i, 'ospite') + '</div>').join('') +
+      (cambi[0].length || cambi[1].length ? '<div class="cambi">' + lati.map((l, k) => '<div>' + (cambi[k].length ? '<h4>Sostituzioni</h4>' + cambi[k].map((c) => '<p class="dentro"><i>↑</i> ' + esc(sqNomeG(S[l], c.entra)) + '</p><p class="fuori"><i>↓</i> ' + esc(sqNomeG(S[l], c.esce)) + '</p>').join('') : '') + '</div>').join('') + '</div>' : '') +
+      (totale ? '<p class="totale">' + totale + '</p>' : '');
+  }
+  if (via || !casa || !ospite || !lati.some((l) => (S[l].convocati || []).length)) return '';
+  return '<div class="rosa">' + lati.map((l) => '<div>' + ((S[l].convocati || []).length ? '<h4>Convocati</h4>' + S[l].convocati.map((c) => '<p>' + esc(c.nome) + '</p>').join('') : '') + '</div>').join('') + '</div>';
+}
+function htmlIncontro(m, mappa) {
+  const casa = mappa.get(m.casaId), ospite = mappa.get(m.ospiteId), inc = sqDi(m), n = sqN(stato.torneo.meta);
+  const haRis = m.stato !== 'da_giocare' && m.golCasa != null && m.golOspite != null, esito = m.stato === 'giocata' && haRis ? sqEsito(m) : null, come = esito ? sqCome(m) : '';
+  const dentro = htmlTabellino(m, inc, casa, ospite), id = 'tab-' + String(m.id).replace(/[^\w-]/g, '_');
+  const aperto = !!dentro && (stato.aperti.has(m.id) ? stato.aperti.get(m.id) : m.stato === 'in_corso');
+  const lato = (p, pid, l, i) => '<span class="inc-sq' + (!p ? ' ignoto' : '') + (esito && esito.lato !== l ? ' perde' : '') + (corrisponde(p) ? ' evidenzia' : '') + '">' + (p && p.logo ? '<img src="' + esc(p.logo) + '" alt="">' : '') + '<span>' + (p ? esc(p.nome) : esc(pid || nomePosto(m, i))) + '</span></span>';
+  const casella = (v) => '<span class="casella">' + (haRis ? v : '') + '</span>';
+  const fase = m.stato !== 'in_corso' ? '' : { primo: 'Primo tempo', intervallo: 'Intervallo', secondo: 'Secondo tempo' }[inc && inc.fase] || 'In corso';
+  const info = [m.orario ? 'Ore ' + esc(m.orario) : '', m.tavolo != null ? 'Campi ' + ((m.tavolo - 1) * n + 1) + '–' + m.tavolo * n : ''].filter(Boolean).map((x) => '<span>' + x + '</span>').join('') +
+    (fase ? '<span class="live">' + fase + '</span>' : '<span>' + (m.stato === 'giocata' ? come ? (m.golCasa === m.golOspite && esito ? 'Passa ' + esc(((esito.lato === 'casa' ? casa : ospite) || {}).nome || '') + ', ' : '') + come : 'Terminato' : 'Da giocare') + '</span>');
+  const testa = lato(casa, m.casaId, 'casa', 0) + casella(m.golCasa) + '<span class="tasto-inc' + (dentro ? '' : ' no') + '">' + (dentro ? ICONA_INC : '–') + '</span>' + casella(m.golOspite) + lato(ospite, m.ospiteId, 'ospite', 1);
+  return '<li class="partita inc ' + esc(m.stato) + (stato.cambiate.has(m.id) ? ' cambio' : '') + '"><div class="inc-info">' + info + '</div>' +
+    (dentro ? '<button type="button" class="riga-inc inc-testa" data-apri="' + esc(m.id) + '" aria-expanded="' + aperto + '" aria-controls="' + id + '">' + testa + '</button><div class="tabellino" id="' + id + '"' + (aperto ? '' : ' hidden') + '>' + dentro + '</div>'
+      : '<div class="riga-inc inc-testa">' + testa + '</div>') + '</li>';
 }
 function htmlPartita(m, mappa) {
+  if (aSquadre()) return htmlIncontro(m, mappa);
   const casa = m.casaId ? mappa.get(m.casaId) : null;
   const ospite = m.ospiteId ? mappa.get(m.ospiteId) : null;
   const haRis = m.stato !== 'da_giocare' && m.golCasa != null && m.golOspite != null;
@@ -913,9 +889,7 @@ function htmlPartita(m, mappa) {
   // Pareggio a eliminazione deciso ai rigori: campi estesi rigoriCasa / rigoriOspite
   const rc = numOrNull(m.rigoriCasa), ro = numOrNull(m.rigoriOspite);
   const aiRigori = haRis && m.fase !== 'gironi' && m.golCasa === m.golOspite && rc != null && ro != null;
-  // A squadre un incontro pari può essere deciso anche da differenza reti o supplementare
-  const pari = haRis && m.golCasa === m.golOspite, esito = finita && pari ? sqEsito(m) : null, vinceRigori = esito ? esito.lato : null;
-  const come = esito && !aiRigori ? sqCome(m) : '';
+  const esito = finita && m.golCasa === m.golOspite ? sqEsito(m) : null, vinceRigori = esito ? esito.lato : null;
   const classeSquadra = (p, gf, gs, lato) => {
     const c = ['squadra', lato];
     if (!p) c.push('ignoto');
@@ -923,16 +897,16 @@ function htmlPartita(m, mappa) {
     if (corrisponde(p)) c.push('evidenzia');
     return c.join(' ');
   };
-  const nome = (p, id, i) => p ? (p.logo ? '<img class="logo-sq" src="' + esc(p.logo) + '" alt="">' : '') + esc(p.nome) : esc(id || nomePosto(m, i));
+  const nome = (p, id, i) => esc(p ? p.nome : id || nomePosto(m, i));
 
-  const info = [], nT = sqN(stato.torneo && stato.torneo.meta);
-  if (m.tavolo != null) info.push('<span>' + (aSquadre() ? 'Tavoli ' + ((m.tavolo - 1) * nT + 1) + '–' + m.tavolo * nT : 'Tavolo ' + esc(m.tavolo)) + '</span>');
+  const info = [];
+  if (m.tavolo != null) info.push('<span>Tavolo ' + esc(m.tavolo) + '</span>');
   if (m.orario) info.push('<span>' + esc(m.orario) + '</span>');
   if (m.stato === 'in_corso') info.push('<span class="live">IN CORSO</span>');
   else if (m.stato === 'da_giocare') info.push('<span>Da giocare</span>');
 
   const ris = haRis
-    ? '<span class="ris" aria-label="Risultato ' + m.golCasa + ' a ' + m.golOspite + (aiRigori ? ', rigori ' + rc + ' a ' + ro : '') + '">' + m.golCasa + '–' + m.golOspite + (aiRigori ? '<small class="dcr">' + (sqDi(m) ? 'Tiri piazzati ' : 'Rigori ') + rc + '–' + ro + '</small>' : '') + (come ? '<small class="dcr">' + come.charAt(0).toUpperCase() + come.slice(1) + '</small>' : '') + '</span>'
+    ? '<span class="ris" aria-label="Risultato ' + m.golCasa + ' a ' + m.golOspite + (aiRigori ? ', rigori ' + rc + ' a ' + ro : '') + '">' + m.golCasa + '–' + m.golOspite + (aiRigori ? '<small class="dcr">Rigori ' + rc + '–' + ro + '</small>' : '') + '</span>'
     : '<span class="ris vs">VS</span>';
 
   const classi = ['partita', esc(m.stato)];
@@ -944,18 +918,13 @@ function htmlPartita(m, mappa) {
       '<span class="' + classeSquadra(casa, m.golCasa, m.golOspite, 'casa') + '">' + nome(casa, m.casaId, 0) + '</span>' +
       ris +
       '<span class="' + classeSquadra(ospite, m.golOspite, m.golCasa, 'ospite') + '">' + nome(ospite, m.ospiteId, 1) + '</span>' +
-    '</div>' + htmlIncontro(m, casa, ospite) + '</li>';
+    '</div></li>';
 }
 const aSquadre = () => !!stato.torneo && stato.torneo.meta.modalita === 'squadre';
 document.addEventListener('click', (e) => {
-  const s = e.target.closest('.incontro summary');
-  if (s) { const d = s.parentElement; stato.aperti.set(d.dataset.incontro, !d.open); return; }
-  const b = e.target.closest('[data-scheda]'), t = stato.torneo;
-  const m = b && t && t.partite.find((x) => x.id === b.dataset.scheda);
-  if (!m) return;
-  const chi = (id) => t.gironi.flatMap((g) => g.partecipanti).find((p) => p.id === id);
-  b.disabled = true;
-  sqSalvaScheda(m, chi(m.casaId), chi(m.ospiteId)).catch(() => { b.textContent = 'Immagine non salvata: riprova'; }).finally(() => { b.disabled = false; });
+  const b = e.target.closest('[data-apri]'); if (!b) return;
+  const apri = b.getAttribute('aria-expanded') !== 'true';
+  stato.aperti.set(b.dataset.apri, apri); b.setAttribute('aria-expanded', apri); b.nextElementSibling.hidden = !apri;
 });
 
 function ordinePartite(a, b) {
@@ -996,7 +965,7 @@ function renderPanoramica(t) {
 function htmlGirone(g, t, mappa, trovati, cercando) {
   const sq = t.meta.modalita === 'squadre';
   const righe = calcolaClassifica(g, t.partite, t.regoleClassifica, sq);
-  const conRosa = sq ? g.partecipanti.filter((p) => (p.convocati || []).length) : [];
+
   const partite = t.partite.filter((m) => m.fase === 'gironi' && m.gironeId === g.id).sort(ordinePartite);
   const coinvolge = (m) => trovati.has(m.casaId) || trovati.has(m.ospiteId);
   const elenco = cercando ? partite.filter(coinvolge) : partite;
@@ -1026,9 +995,10 @@ function htmlGirone(g, t, mappa, trovati, cercando) {
     '</tbody></table>' +
     (live ? '<p class="nota">Le partite in corso entrano in classifica a fine gara.</p>' : '') +
     (sq ? '<p class="nota">Diff e PV: partite vinte e perse negli incontri. DR: differenza reti.' + (t.regoleClassifica.spareggioSquadre === 'federale' ? ' A pari punti contano prima gli scontri diretti.' : '') + '</p>' : '') +
-    (conRosa.length ? '<details class="incontro rose" data-incontro="rose-' + esc(g.id) + '"' + (stato.aperti.get('rose-' + g.id) ? ' open' : '') + '><summary>Convocati delle squadre</summary>' + conRosa.map((p) => '<p><b>' + esc(p.nome) + '</b>' + p.convocati.map((c) => esc(c.nome)).join(', ') + '</p>').join('') + '</details>' : '') +
-    '</div><div><h3>Partite' + (cercando && elenco.length ? ' di ' + esc(stato.queryOriginale) : '') + '</h3>' +
-    (elenco.length
+    '</div><div>' + (sq && elenco.length ? '' : '<h3>Partite' + (cercando && elenco.length ? ' di ' + esc(stato.queryOriginale) : '') + '</h3>') +
+    (elenco.length && sq
+      ? [...new Set(elenco.map((m) => m.turno))].map((k) => '<h3>Turno ' + esc(k) + '</h3><ul class="partite">' + elenco.filter((m) => m.turno === k).map((m) => htmlPartita(m, mappa)).join('') + '</ul>').join('')
+      : elenco.length
       ? '<ul class="partite">' + elenco.map((m) => htmlPartita(m, mappa)).join('') + '</ul>'
       : '<p class="nessuno">' + (cercando ? 'Nessuna partita per questa ricerca.' : 'Nessuna partita in calendario.') + '</p>') +
     '</div></div>';
