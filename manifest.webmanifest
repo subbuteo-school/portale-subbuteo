@@ -8,7 +8,7 @@
   "start_url": "./portale-subbuteo.html",
   "scope": "./portale-subbuteo.html",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#0a2e18",
   "theme_color": "#0a2e18",
   "categories": ["sports"],
